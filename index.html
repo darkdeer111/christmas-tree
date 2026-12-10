@@ -564,8 +564,10 @@
   var WASM_PATH = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm';
   var MODEL_PATH = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
-  // 阈值与参考实现一致：全部用「相对比例」，手离屏幕远近不影响判定
-  var FIST_EXT = 1.5, OPEN_EXT = 1.7, PINCH_RATIO = 0.35, MIN_HAND = 0.02;
+  // 阈值全部用「相对比例」，手离屏幕远近不影响判定
+  // 实测：张开手掌 ext≈1.77，握拳 ext≈0.92、pinch≈0.33 → 张开放宽到 1.62，
+  // 捏合收紧到 0.30（握拳在前判定，但留足间隔避免半握时误抓照片）
+  var FIST_EXT = 1.5, OPEN_EXT = 1.62, PINCH_RATIO = 0.30, MIN_HAND = 0.02;
 
   function setCamStatus(txt) { if (camStatus) camStatus.textContent = txt; }
 
@@ -591,11 +593,21 @@
     try {
       var vision = await import(WASM_PATH.replace('/wasm', '/+esm'));
       var fileset = await vision.FilesetResolver.forVisionTasks(WASM_PATH);
-      landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
-        runningMode: 'VIDEO',
-        numHands: 1
-      });
+      // 优先用 GPU；显卡/驱动不支持时退回 CPU，避免直接判死
+      try {
+        landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
+          runningMode: 'VIDEO',
+          numHands: 1
+        });
+      } catch (gpuErr) {
+        console.warn('[tree] GPU 推理不可用，退回 CPU', gpuErr);
+        landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'CPU' },
+          runningMode: 'VIDEO',
+          numHands: 1
+        });
+      }
     } catch (err) {
       console.warn('[tree] 手势模型加载失败', err);
       setCamStatus('模型加载失败 · 鼠标仍可用');
