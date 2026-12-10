@@ -142,7 +142,16 @@
     #camBox{ width:132px; }
     #camPreview{ height:99px; }
     #camStatus{ font-size:9.5px; padding:5px 6px; }
+    /* 窄屏：引导面板必须收在屏幕内，长文本允许换行 */
+    #guide{ padding:12px; }
+    .panel{ width:100%; max-width:430px; padding:20px 16px 18px; border-radius:16px; }
+    .panel h2{ font-size:17px; }
+    .row{ gap:9px; margin:10px 0; }
+    .row span{ font-size:11px; }
+    .ico{ width:22px; font-size:18px; }
+    .panel .note{ font-size:10.5px; }
   }
+  .panel, .panel .row span, .panel .note{ overflow-wrap:anywhere; word-break:break-word; }
 </style>
 </head>
 <body>
