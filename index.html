@@ -53,12 +53,14 @@
     -webkit-appearance:none; appearance:none; cursor:pointer;
     font:inherit; font-size:12.5px; letter-spacing:.08em;
     padding:9px 15px; border-radius:999px;
+    display:inline-flex; align-items:center; gap:6px;
     color:#f2e3bd; background:rgba(20,28,44,.72);
     border:1px solid rgba(224,190,132,.38);
     backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
     transition:border-color .2s, background .2s, transform .1s, color .2s;
     white-space:nowrap;
   }
+  .btn .ic{ font-size:13.5px; line-height:1; }
   .btn:hover{ border-color:rgba(240,208,148,.75); background:rgba(32,42,62,.82); color:#fff6de; }
   .btn:active{ transform:translateY(1px); }
   .btn.active{ border-color:rgba(255,214,140,.95); background:rgba(58,44,24,.85); color:#ffecc0; }
@@ -136,9 +138,84 @@
   }
   .panel .go:hover{ background:rgba(92,71,38,.85); border-color:rgba(255,220,155,.9); }
 
+  /* ---------- 二级菜单 / 恢复圆点 / 调试面板 ---------- */
+  .menuWrap{ position:relative; }
+  #menuPop{
+    position:absolute; right:0; top:calc(100% + 8px); min-width:136px;
+    display:none; flex-direction:column; gap:2px; padding:6px; z-index:31;
+    border-radius:12px; background:rgba(14,21,35,.97);
+    border:1px solid rgba(224,190,132,.34); box-shadow:0 14px 34px rgba(0,0,0,.55);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  #menuPop.on{ display:flex; }
+  #menuPop button{
+    -webkit-appearance:none; appearance:none; cursor:pointer; text-align:left;
+    font:inherit; font-size:12px; letter-spacing:.06em; color:#f0e2c0;
+    padding:9px 12px; border:0; border-radius:8px; background:transparent;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  #menuPop button:hover{ background:rgba(60,46,26,.7); color:#fff6de; }
+  #menuPop .kbd{ font-size:10px; color:rgba(198,216,255,.45); letter-spacing:.1em; }
+
+  #restoreChip{
+    position:fixed; top:16px; right:16px; z-index:29; display:none;
+    width:34px; height:34px; padding:0; border-radius:50%; cursor:pointer;
+    color:rgba(240,214,160,.85); font-size:12px; line-height:1;
+    background:rgba(14,21,35,.45); border:1px solid rgba(224,190,132,.3);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    opacity:.5; transition:opacity .2s;
+  }
+  #restoreChip:hover{ opacity:1; }
+
+  #debugPanel{
+    position:fixed; left:16px; bottom:16px; z-index:28; display:none;
+    padding:10px 12px; border-radius:10px; min-width:170px;
+    font:11px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color:rgba(255,226,170,.92); background:rgba(8,13,24,.8);
+    border:1px solid rgba(224,190,132,.28); white-space:pre; pointer-events:none;
+  }
+  #debugPanel.on{ display:block; }
+
+  /* H：一键隐藏所有界面元素，方便截图 / 录屏 */
+  body.ui-hidden .toolbar,
+  body.ui-hidden #titleWrap,
+  body.ui-hidden #hint,
+  body.ui-hidden #camBox,
+  body.ui-hidden #guide,
+  body.ui-hidden #debugPanel{
+    opacity:0; visibility:hidden; pointer-events:none; transition:opacity .35s ease, visibility 0s linear .35s;
+  }
+
+  .k-touch{ display:none; }
+
   @media (max-width:640px){
-    .toolbar{ top:12px; right:12px; gap:6px; }
-    .btn{ font-size:11.5px; padding:8px 12px; }
+    /* 手机：工具栏改成屏幕底部一排圆钮，避免压住树尖 */
+    .toolbar{
+      top:auto; right:auto; left:50%; transform:translateX(-50%);
+      bottom:calc(14px + env(safe-area-inset-bottom));
+      flex-direction:row; align-items:center; gap:8px;
+    }
+    .btn{
+      width:42px; height:42px; padding:0; border-radius:50%;
+      justify-content:center; font-size:16px;
+    }
+    .btn .ic{ font-size:17px; }
+    .btn .tx{ display:none; }
+    .hint{
+      bottom:calc(68px + env(safe-area-inset-bottom));
+      font-size:10px; letter-spacing:.08em; white-space:normal; padding:0 16px;
+    }
+    .k-desk{ display:none; }
+    .k-touch{ display:inline; }
+    #restoreChip{
+      top:auto; right:auto; left:50%; transform:translateX(-50%);
+      bottom:calc(16px + env(safe-area-inset-bottom));
+    }
+    #menuPop{
+      right:auto; left:50%; transform:translateX(-50%);
+      top:auto; bottom:calc(100% + 10px);
+    }
+    #debugPanel{ left:10px; right:10px; bottom:auto; top:10px; font-size:10px; min-width:0; }
     #camBox{ width:132px; }
     #camPreview{ height:99px; }
     #camStatus{ font-size:9.5px; padding:5px 6px; }
@@ -165,19 +242,30 @@
     <div id="camStatus">手势待命</div>
   </div>
 
-  <div class="toolbar">
-    <button class="btn" id="btnPhoto" type="button">＋ 挂照片</button>
-    <button class="btn" id="btnGesture" type="button">✋ 开手势</button>
-    <button class="btn" id="btnSave" type="button">⤓ 保存图片</button>
-    <button class="btn" id="btnClear" type="button">× 清空照片</button>
+  <div class="toolbar" id="toolbar">
+    <button class="btn" id="btnPhoto" type="button" aria-label="挂照片"><span class="ic">＋</span><span class="tx">挂照片</span></button>
+    <button class="btn" id="btnGesture" type="button" aria-label="开手势"><span class="ic">✋</span><span class="tx">开手势</span></button>
+    <button class="btn" id="btnShape" type="button" aria-label="散开成星云"><span class="ic" id="shapeIc">✦</span><span class="tx" id="shapeTx">散开</span></button>
+    <button class="btn" id="btnSave" type="button" aria-label="保存图片"><span class="ic">⤓</span><span class="tx">保存图片</span></button>
+    <div class="menuWrap">
+      <button class="btn" id="btnMenu" type="button" aria-label="更多操作" aria-haspopup="true"><span class="ic">⋯</span><span class="tx">更多</span></button>
+      <div id="menuPop" role="menu">
+        <button type="button" id="btnHide" role="menuitem">隐藏界面 <span class="kbd">H</span></button>
+        <button type="button" id="btnDebug" role="menuitem">调试信息 <span class="kbd">D</span></button>
+        <button type="button" id="btnClear" role="menuitem">清空照片</button>
+      </div>
+    </div>
   </div>
+
+  <button id="restoreChip" type="button" aria-label="显示界面">◍</button>
+  <pre id="debugPanel"></pre>
 
   <div class="overlay" id="titleWrap">
     <h1 class="title">Merry Christmas</h1>
     <p class="sub">christmas-tree <span class="dot">·</span> v17.7</p>
   </div>
 
-  <div class="hint" id="hint">拖动旋转 · 滚轮缩放 · 点「开手势」用摄像头隔空操控</div>
+  <div class="hint" id="hint"><span class="k-desk">拖动旋转 · 滚轮缩放<br />H 隐藏界面 · T 聚成树 · S 散开 · D 调试</span><span class="k-touch">拖动旋转 · 底部按钮切换形态</span></div>
 
   <div id="toast"></div>
 
@@ -189,7 +277,7 @@
       <div class="row"><div class="ico">✊</div><div><b>握拳</b><span>星云重新聚成圣诞树</span></div></div>
       <div class="row"><div class="ico">🤏</div><div><b>捏合手指</b><span>随机抓一张照片放大到眼前</span></div></div>
       <div class="row"><div class="ico">🖼️</div><div><b>挂照片</b><span>上传你的照片，它们会变成金框拍立得，沿树身螺旋飘着</span></div></div>
-      <p class="note">没有摄像头也能玩：拖动旋转、滚轮缩放。<br>摄像头画面只在本机处理，不会上传。</p>
+      <p class="note">没有摄像头也能玩：拖动旋转、滚轮缩放。<br><span class="k-desk">键盘 H 隐藏界面 · T 聚成树 · S 散开 · D 调试</span><span class="k-touch">底部五颗圆钮 = 挂照片 / 手势 / 散开·聚拢 / 保存 / 更多</span><br>摄像头画面只在本机处理，不会上传。</p>
       <button class="go" id="btnStart" type="button">开 始</button>
     </div>
   </div>
@@ -264,8 +352,9 @@
   // 星云目标位置：球壳内随机，围绕树心铺开
   function cloudPoint() {
     var a = Math.random() * Math.PI * 2;
-    var rr = Math.pow(Math.random(), 0.55) * 420;
-    var yy = rnd(-260, 200);
+    var rr = Math.pow(Math.random(), 0.55) * 340;
+    // 星云要落在树原来的位置附近：投影会把 y 再减掉 TREE_H/2，这里补回来
+    var yy = TREE_H * 0.5 + rnd(-200, 200);
     return { x: Math.cos(a) * rr, y: yy, z: Math.sin(a) * rr };
   }
 
@@ -707,6 +796,7 @@
     if (extensionRatio < FIST_EXT) {
       handMode = 'TREE';
       explodeTarget = 0;
+      refreshShape();
       focusPhoto = null;
       setCamStatus('握拳 · 聚成树');
     } else if (pinchRatio < PINCH_RATIO) {
@@ -720,6 +810,7 @@
     } else if (extensionRatio > OPEN_EXT) {
       handMode = 'SCATTER';
       explodeTarget = 1;
+      refreshShape();
       focusPhoto = null;
       setCamStatus('张开 · 星云');
     } else {
@@ -815,10 +906,12 @@
   }
 
   var nowSec = 0, lastFrame = performance.now();
+  var dbgFrames = 0;                           // 调试面板用的帧计数
 
   function frame(now) {
     var dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
+    dbgFrames++;
     var t = now / 1000;
     nowSec = t;
     sceneTime += dt;
@@ -1053,12 +1146,107 @@
     }, 'image/png');
   });
 
+  /* ============================================================
+     界面控制：聚散切换 / 隐藏界面 / 调试面板
+     键盘 H T S D（同第二版），手机走工具栏按钮 + 「更多」菜单
+     ============================================================ */
+  var btnShape = document.getElementById('btnShape');
+  var shapeTx = document.getElementById('shapeTx');
+  var shapeIc = document.getElementById('shapeIc');
+  var menuBtn = document.getElementById('btnMenu');
+  var menuPop = document.getElementById('menuPop');
+  var restoreChip = document.getElementById('restoreChip');
+  var debugPanel = document.getElementById('debugPanel');
+
+  function refreshShape() {
+    var scattered = explodeTarget > 0.5;
+    shapeTx.textContent = scattered ? '聚成树' : '散开';
+    shapeIc.textContent = scattered ? '✧' : '✦';
+    btnShape.classList.toggle('active', scattered);
+    btnShape.setAttribute('aria-label', scattered ? '聚成圣诞树' : '散开成星云');
+  }
+
+  function setShape(scatter, silent) {
+    explodeTarget = scatter ? 1 : 0;
+    if (scatter) focusPhoto = null;          // 散开时放开捏在手里的照片
+    refreshShape();
+    if (!silent) toast(scatter ? '散开成星云' : '聚成圣诞树');
+  }
+  refreshShape();
+
+  var uiHidden = false;
+  function setUIHidden(v, silent) {
+    uiHidden = v;
+    if (v) closeMenu();
+    document.body.classList.toggle('ui-hidden', v);
+    restoreChip.style.display = v ? 'block' : 'none';
+    if (!silent) toast(v ? '界面已隐藏 · 点圆点或按 H 恢复' : '界面已显示');
+  }
+
+  var debugOn = false;
+  function setDebug(v) {
+    debugOn = v;
+    debugPanel.classList.toggle('on', v);
+    document.getElementById('btnDebug').classList.toggle('active', v);
+  }
+
+  function closeMenu() { menuPop.classList.remove('on'); }
+  menuBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    menuPop.classList.toggle('on');
+  });
+  document.addEventListener('click', function (e) {
+    if (!menuPop.contains(e.target) && e.target !== menuBtn) closeMenu();
+  });
+
+  document.getElementById('btnHide').addEventListener('click', function () { closeMenu(); setUIHidden(!uiHidden); });
+  document.getElementById('btnDebug').addEventListener('click', function () { closeMenu(); setDebug(!debugOn); });
+  btnShape.addEventListener('click', function () { setShape(!(explodeTarget > 0.5)); });
+  restoreChip.addEventListener('click', function () { setUIHidden(false); });
+
+  /* 键盘：与第二版一致的 H / T / S / D，外加 Esc 收起面板 */
+  window.addEventListener('keydown', function (e) {
+    var tgt = e.target;
+    if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.isContentEditable)) return;
+    // 放过组合键：Cmd/Ctrl+S 是保存网页、Cmd+H 是 macOS 隐藏窗口
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = (e.key || '').toLowerCase();
+    if (k === 'escape') {
+      closeMenu();
+      document.getElementById('guide').classList.add('off');
+      return;
+    }
+    if (k === 'h') { setUIHidden(!uiHidden); return; }
+    if (k === 't') { setShape(false); return; }
+    if (k === 's') { setShape(true); return; }
+    if (k === 'd') { setDebug(!debugOn); return; }
+  });
+
+  /* 调试面板：每 300ms 刷一次，只有在打开时才更新 */
+  var dbgLast = 0, dbgFps = 0;
+  setInterval(function () {
+    if (!debugOn) { dbgLast = dbgFrames; return; }
+    var frames = dbgFrames - dbgLast;
+    dbgLast = dbgFrames;
+    dbgFps = Math.round(frames / 0.3);
+    debugPanel.textContent =
+      'FPS ' + dbgFps + '   DPR ' + DPR.toFixed(1) + '\n' +
+      '视口 ' + W + '×' + H + '\n' +
+      '粒子 ' + points.length + ' · 照片 ' + photos.length + '\n' +
+      '散开 ' + explode.toFixed(2) + ' → ' + explodeTarget.toFixed(0) + '\n' +
+      '手势 ' + (gestureOn ? '开' : '关') + (handDetected ? ' · ' + handMode : ' · 未见手') + '\n' +
+      '手位 x' + handX.toFixed(2) + ' y' + handY.toFixed(2);
+  }, 300);
+
+  // 手机没有键盘：带上 ?debug=1 也能直接开调试
+  if (/[?&]debug=1/.test(location.search)) setDebug(true);
+
   /* 便于调试/二次接入：外部可直接塞照片 */
   window.ChristmasTree = {
     addPhoto: addPhoto,
     clearPhotos: clearPhotos,
     count: function () { return photos.length; },
-    setExplode: function (v) { explodeTarget = v ? 1 : 0; }
+    setExplode: function (v) { setShape(!!v, true); }
   };
 })();
 </script>
