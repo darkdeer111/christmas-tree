@@ -1,17 +1,48 @@
-Merry Christmas · christmas-tree v17.6
+Merry Christmas · christmas-tree v17.7
+======================================
 
-一棵会缓慢旋转的圣诞树，单文件纯前端实现（Canvas 2D + 手写 3D 投影），无任何外部依赖、无构建步骤。
+一棵会缓慢旋转的圣诞树，**能挂上你的照片**，也**能用摄像头手势隔空操控**。
+
+保留了第一版的观感（午夜蓝 + 香槟金、粒子树身、螺旋灯串、树顶星、飘雪、地面暖光），
+在此基础上加上第二版的能力（挂照片、手势控制、导出图片）。
+
+单文件纯前端，无构建步骤。
+
+---
 
 ## 效果
 
 - 锥形颗粒树身，约 2100 个发光点形成体积感
 - 双股螺旋灯串，独立相位闪烁
 - 46 颗装饰球，随机配色
-- 树顶五角星，呼吸式光晕
-- 深度排序 + 远景雾化，旋转时有真实前后遮挡
+- 深度排序 + 远景雾化，旋转时前后遮挡真实
 - 飘雪、地面暖光、暗角
 
-## 交互
+## 三个能力
+
+### 1. 挂照片
+
+点右上角「＋ 挂照片」，选择本地图片（可多选，最多 8 张）。
+照片会被裁成金框拍立得，绕树一圈错落悬挂，转到背面会自然压暗。
+
+### 2. 手势控制
+
+点「✋ 开手势」，允许摄像头后：
+
+| 手势 | 效果 |
+|---|---|
+| 张开手掌 | 树炸成星云；左右移动手掌转动视角 |
+| 握拳 | 星云重新聚成圣诞树 |
+| 捏合手指 | 随机抓一张照片放大到眼前 |
+
+手势全部在浏览器本地推理（MediaPipe HandLandmarker），摄像头画面不会上传。
+没有摄像头、拒绝授权、模型加载失败，都不影响渲染，鼠标照常可用。
+
+### 3. 保存图片
+
+点「⤓ 保存图片」，把当前画面连同标题导出为 PNG（按设备像素比出图）。
+
+## 鼠标 / 触屏
 
 - 拖动：旋转 / 俯仰
 - 滚轮：缩放
@@ -19,12 +50,30 @@ Merry Christmas · christmas-tree v17.6
 
 ## 文件
 
-- `index.html` —— 全部内容（HTML + CSS + JS 内联，约 300 行）
+- `index.html` —— 全部内容（HTML + CSS + JS 内联）
+- `preview-desktop.png` / `preview-mobile.png` —— 效果预览
 
-## 本地打开
+## 打开方式
 
-双击 `index.html` 即可，无需服务器。
+**必须用 http(s) 打开**，不要双击 `file://`：
+
+- 摄像头只在安全上下文（https 或 localhost）可用，`file://` 下「开手势」必然失败
+- 手势模块用动态 `import()` 从 CDN 取 MediaPipe，`file://` 下会被浏览器拦截
+
+本地预览：
+
+```bash
+python3 -m http.server 8000
+# 浏览器打开 http://localhost:8000/
+```
+
+## 依赖
+
+- Three.js：**不需要**，渲染是手写 Canvas 2D + 3D 投影
+- MediaPipe Tasks Vision 0.10.3：仅手势功能使用，从 jsDelivr 加载；连不上就退回鼠标模式
 
 ## 部署
 
-GitHub Pages：仓库 Settings → Pages → Source 选 `Deploy from a branch`，Branch 选 `main` / `root`。
+GitHub Pages：Settings → Pages → Source 选 `Deploy from a branch`，Branch 选 `main` / `root`。
+
+线上地址：https://darkdeer111.github.io/christmas-tree/
